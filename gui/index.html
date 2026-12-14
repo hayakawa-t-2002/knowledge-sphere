@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#05070c" />
+    <title>知識世界｜能力可視化エンベディング</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.js",
+          "three/addons/": "./vendor/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 9h16.4M3.8 15h16.4M12 3.5c2.2 2.3 3.2 5.1 3.2 8.5s-1 6.2-3.2 8.5M12 3.5C9.8 5.8 8.8 8.6 8.8 12s1 6.2 3.2 8.5"/></svg>
+          </span>
+          <div>
+            <p class="eyebrow">Knowledge world</p>
+            <h1>能力可視化エンベディング</h1>
+          </div>
+        </div>
+        <div id="local-status" class="local-status"><span></span><strong id="local-status-label">ローカル準備中</strong></div>
+      </header>
+
+      <nav class="view-tabs" aria-label="表示切り替え">
+        <button class="tab-button is-active" data-view="world" type="button">
+          <svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+          球体を見る
+        </button>
+        <button class="tab-button" data-view="edit" type="button">
+          <svg viewBox="0 0 24 24"><path d="m4 20 4.3-1 10.5-10.5a2.1 2.1 0 0 0-3-3L5.3 16 4 20Z"/><path d="m14.5 7 3 3"/></svg>
+          入力・編集
+        </button>
+      </nav>
+
+      <section id="world-view" class="view-panel is-active" aria-label="知識世界">
+        <div class="world-layout">
+          <section class="globe-stage">
+            <div id="globe-canvas" class="globe-canvas" aria-label="回転できる知識世界の球体"></div>
+            <div class="display-toolbar" aria-label="球体の表示設定">
+              <div class="level-switch" role="group" aria-label="表示レベル">
+                <button type="button" data-level="auto">自動</button>
+                <button type="button" data-level="genre" class="is-active">ジャンル</button>
+                <button type="button" data-level="category">中分類</button>
+                <button type="button" data-level="knowledge">個別知識</button>
+              </div>
+              <button id="display-options-toggle" class="display-options-toggle" type="button" aria-expanded="false" aria-controls="display-options">表示内容</button>
+              <div id="display-options" class="display-options is-hidden">
+                <p>表示する要素</p>
+                <label><input type="checkbox" data-option="showCurrent" checked />現在</label>
+                <label><input type="checkbox" data-option="showTarget" checked />目標</label>
+                <label><input type="checkbox" data-option="showLabels" checked />ラベル</label>
+                <label><input type="checkbox" data-option="showRelations" checked />関係線</label>
+                <label><input type="checkbox" data-option="showDensity" checked />密度</label>
+              </div>
+            </div>
+            <div class="stage-guide">
+              <p class="eyebrow">Inner knowledge map</p>
+              <p>5層の骨組みが学習段階です。ドラッグで回転し、球内の光点を選ぶと詳細が開きます。</p>
+            </div>
+            <button id="rotation-toggle" class="ghost-button rotation-toggle" type="button" aria-pressed="true">
+              <span class="pause-icon">Ⅱ</span>
+              <span class="rotation-label">自動回転を止める</span>
+            </button>
+            <div id="legend" class="legend" aria-label="分野の凡例"></div>
+            <div id="focus-bar" class="focus-bar is-hidden" aria-live="polite">
+              <span id="focus-path"></span>
+              <button id="clear-focus" type="button">全体へ戻る</button>
+            </div>
+          </section>
+
+          <aside id="detail-panel" class="glass-panel detail-panel is-hidden" aria-hidden="true">
+            <div class="detail-heading">
+              <div>
+                <p class="eyebrow">Selected</p>
+                <h2 id="detail-name">項目を選択</h2>
+              </div>
+              <div class="detail-heading-actions">
+                <span id="detail-color" class="color-orb"></span>
+                <button id="detail-close" class="icon-button detail-close" type="button" aria-label="詳細を閉じる">×</button>
+              </div>
+            </div>
+            <p id="detail-description" class="detail-description"></p>
+            <div class="divider"></div>
+            <dl class="rank-list">
+              <div>
+                <div class="rank-line"><dt>現在</dt><dd id="current-rank-label"></dd></div>
+                <div class="rank-bar"><span id="current-rank-bar"></span></div>
+              </div>
+              <div>
+                <div class="rank-line"><dt>目標</dt><dd id="target-rank-label"></dd></div>
+                <div class="rank-bar"><span id="target-rank-bar"></span></div>
+              </div>
+            </dl>
+            <div class="territory-card">
+              <div><span class="network-icon" aria-hidden="true">⌁</span><strong id="detail-category"></strong></div>
+              <p>色の骨組みが現在、白い点線の輪が目標です。すべて球体の内部に収まります。</p>
+            </div>
+            <button id="edit-selected" class="outline-button detail-edit" type="button">この項目を編集</button>
+          </aside>
+        </div>
+
+        <section class="stats-grid" aria-label="知識世界の概要">
+          <article class="glass-panel stat-card"><span>知識項目</span><strong id="item-count">0</strong><small>項目</small></article>
+          <article class="glass-panel stat-card"><span>現在の平均</span><strong id="current-average">0</strong><small>/ 5</small></article>
+          <article class="glass-panel stat-card"><span>領域と目標</span><strong id="category-count">0</strong><small id="target-average">領域</small></article>
+        </section>
+      </section>
+
+      <section id="edit-view" class="view-panel" aria-label="入力と編集">
+        <div class="editor-layout">
+          <form id="knowledge-form" class="glass-panel editor-form">
+            <div class="panel-heading">
+              <div><p class="eyebrow">Knowledge editor</p><h2 id="form-title">知識を追加</h2></div>
+              <button id="cancel-edit" class="icon-button is-hidden" type="button" aria-label="編集を取り消す">×</button>
+            </div>
+            <div class="form-fields">
+              <label>項目名<input id="item-name" required placeholder="例：確率論" /></label>
+              <label>説明<textarea id="item-description" rows="4" placeholder="何を理解・実行できるようになりたいか"></textarea></label>
+              <label>分野<input id="item-category" list="category-options" required placeholder="例：自然科学（新しい分野も入力できます）" /><datalist id="category-options"></datalist></label>
+              <label>中分類<input id="item-subcategory" list="subcategory-options" placeholder="例：統計学（AI提案または手入力）" /><datalist id="subcategory-options"></datalist></label>
+              <div class="form-columns">
+                <label>現在<select id="current-rank"></select></label>
+                <label>目標<select id="target-rank"></select></label>
+              </div>
+            </div>
+            <div class="ai-placeholder">
+              <div><span aria-hidden="true">✦</span><strong>AIによる分類提案</strong><em id="ai-status">接続確認中</em></div>
+              <p>項目名と説明から、ローカルLLMがジャンル、中分類、関連知識を提案します。保存前に内容を確認できます。</p>
+              <button id="ai-suggest" class="outline-button ai-suggest" type="button">分類を提案してもらう</button>
+              <div id="ai-result" class="ai-result is-hidden" aria-live="polite">
+                <div class="ai-result-path"><span>提案</span><strong id="ai-result-path"></strong></div>
+                <p id="ai-result-reason"></p>
+                <div id="ai-result-neighbors" class="ai-result-neighbors"></div>
+                <button id="ai-apply" class="outline-button" type="button">この分類を入力欄へ反映</button>
+              </div>
+            </div>
+            <p id="form-notice" class="form-notice" aria-live="polite"></p>
+            <button id="submit-button" class="primary-button" type="submit"><span>＋</span>知識世界に追加</button>
+          </form>
+
+          <section class="glass-panel knowledge-library">
+            <div class="panel-heading">
+              <div><p class="eyebrow">Library</p><h2>登録済みの知識</h2></div>
+              <div class="library-heading-actions">
+                <span id="library-count" class="library-count"></span>
+                <button id="world-update" class="outline-button" type="button">知識世界を更新</button>
+              </div>
+            </div>
+            <div id="world-update-result" class="world-update-result is-hidden" aria-live="polite">
+              <div class="world-update-summary">
+                <strong id="world-update-summary">更新候補を確認しています</strong>
+                <button id="world-update-close" class="icon-button" type="button" aria-label="更新候補を閉じる">×</button>
+              </div>
+              <div id="world-update-changes" class="world-update-changes"></div>
+              <button id="world-update-apply" class="outline-button world-update-apply is-hidden" type="button">変更をすべて反映</button>
+            </div>
+            <div id="knowledge-list" class="knowledge-list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
